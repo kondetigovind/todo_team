@@ -46,11 +46,18 @@ function showToast(message, type = 'default') {
 }
 
 async function api(url, options = {}) {
-  const res = await fetch(url, {
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
-    credentials: 'same-origin',
-    ...options,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      credentials: 'same-origin',
+      ...options,
+    });
+  } catch {
+    throw new Error(
+      'Unable to reach the server. Please make sure the server is running ("npm start") and try again.'
+    );
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.error || `Request failed (${res.status})`);
@@ -275,10 +282,11 @@ function renderWorkspace() {
       : 'Collaborate on shared tasks across your teams and review shifted personal items.'
     : 'Manage your individual tasks, due dates, completion %, and shift items to a team anytime.';
 
+  const assignedActive = isTeam && state.assignedToMeOnly;
   $('btn-add-task').textContent = isTeam ? '＋ Add Team Task' : '＋ Add Task';
   $('team-toolbar-controls').classList.toggle('hidden', !isTeam);
   $('filter-assigned-me').classList.toggle('hidden', !isTeam);
-  $('filter-assigned-me').classList.toggle('active', state.assignedToMeOnly);
+  $('filter-assigned-me').classList.toggle('active', assignedActive);
 
   if (isTeam) {
     renderTeamToolbarSelect();
@@ -303,7 +311,7 @@ function renderWorkspace() {
   $('count-completed').textContent = completedCount;
 
   document.querySelectorAll('.filter-btn[data-status]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.status === state.statusFilter);
+    btn.classList.toggle('active', !assignedActive && btn.dataset.status === state.statusFilter);
   });
 
   const visibleTasks = getVisibleTasks(scopedTasks);
@@ -870,12 +878,14 @@ function bindEvents() {
   document.querySelectorAll('.filter-btn[data-status]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.statusFilter = btn.dataset.status;
+      state.assignedToMeOnly = false;
       renderWorkspace();
     });
   });
 
   $('filter-assigned-me').addEventListener('click', () => {
-    state.assignedToMeOnly = !state.assignedToMeOnly;
+    state.assignedToMeOnly = true;
+    state.statusFilter = 'all';
     renderWorkspace();
   });
 
@@ -942,12 +952,26 @@ function bindEvents() {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+        if (res.task.status === 'pending') {
+          if (state.statusFilter === 'completed') {
+            state.statusFilter = 'pending';
+          }
+          if (scope === 'team') {
+            if (state.assignedToMeOnly && res.task.assigned_to !== state.user.id) {
+              state.assignedToMeOnly = false;
+              state.statusFilter = 'pending';
+            }
+            if (state.selectedTeamId !== 'all' && Number(state.selectedTeamId) !== res.task.team_id) {
+              state.selectedTeamId = res.task.team_id;
+            }
+          }
+        }
         replaceTaskInState(res.task);
         showToast('Task added!', 'success');
       }
+      closeModal('modal-task');
       await refreshTeamsOnly();
       renderWorkspace();
-      closeModal('modal-task');
     } catch (err) {
       showToast(err.message, 'error');
     }
