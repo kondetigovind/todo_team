@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Personal &amp; Team Todo Workspace</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- AUTH / LOGIN VIEW -->
+  <main id="auth-view" class="auth-view hidden">
+    <div class="auth-shell">
+      <section class="auth-hero">
+        <div class="brand-mark">
+          <span class="brand-icon" aria-hidden="true">✓</span>
+          <span class="brand-name">TaskFlow</span>
+        </div>
+        <h1>Organize personal goals. Shift seamlessly into team execution.</h1>
+        <p>
+          Track due dates and exact completion percentages for your personal tasks,
+          collaborate across teams, and promote personal ideas into shared team deliverables in one click.
+        </p>
+        <ul class="hero-highlights">
+          <li><strong>Personal &amp; Team Spaces</strong> — Separate focus areas with instant switching</li>
+          <li><strong>1-Click Shift to Team</strong> — Promote personal tasks straight to any team</li>
+          <li><strong>Progress &amp; Deadlines</strong> — Live completion % sliders and overdue alerts</li>
+        </ul>
+      </section>
+
+      <section class="auth-card" aria-label="Authentication">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">
+            Sign In
+          </button>
+          <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
+            Create Account
+          </button>
+        </div>
+
+        <div id="auth-error" class="alert alert-error hidden" role="alert"></div>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <div id="register-fields" class="hidden">
+            <div class="form-group">
+              <label for="auth-name">Full Name</label>
+              <input id="auth-name" type="text" placeholder="e.g. Jordan Taylor" autocomplete="name" />
+            </div>
+            <div class="form-group">
+              <label for="auth-role">Role / Title</label>
+              <input id="auth-role" type="text" placeholder="e.g. Product Designer" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="auth-email">Email Address</label>
+            <input id="auth-email" type="email" placeholder="you@company.com" autocomplete="email" required />
+          </div>
+
+          <div class="form-group">
+            <label for="auth-password">Password</label>
+            <div class="password-wrap">
+              <input
+                id="auth-password"
+                type="password"
+                placeholder="Minimum 6 characters"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" id="btn-toggle-password" class="btn-ghost btn-sm" aria-label="Show password">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">
+            Sign In to Dashboard
+          </button>
+        </form>
+
+        <div class="demo-box">
+          <div class="demo-box-title">Quick Demo Login</div>
+          <p class="demo-box-note">Try pre-loaded personal &amp; team tasks (password: <code>password123</code>):</p>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-secondary btn-sm demo-login-btn" data-email="alex@example.com">
+              Alex Rivera (Lead)
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm demo-login-btn" data-email="maya@example.com">
+              Maya Lin (Eng)
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboard-view" class="dashboard-layout hidden">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar" aria-label="Dashboard Navigation">
+      <!-- 1. User Profile at Top Left -->
+      <div class="profile-card" id="profile-card">
+        <div class="profile-top">
+          <div class="avatar" id="user-avatar">AR</div>
+          <div class="profile-meta">
+            <div class="profile-name" id="user-name">User Name</div>
+            <div class="profile-role" id="user-role">Role</div>
+            <div class="profile-email" id="user-email">email@example.com</div>
+          </div>
+        </div>
+        <div class="profile-actions">
+          <button type="button" id="btn-edit-profile" class="btn btn-ghost btn-xs">
+            Edit Profile
+          </button>
+          <button type="button" id="btn-logout" class="btn btn-ghost btn-xs btn-danger-text">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Navigation Buttons -->
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Workspace</div>
+        <button type="button" id="nav-personal" class="nav-btn active" data-view="personal">
+          <span class="nav-btn-left">
+            <span class="nav-icon" aria-hidden="true">👤</span>
+            <span>Personal Tasks</span>
+          </span>
+          <span class="nav-badge" id="badge-personal-pending">0</span>
+        </button>
+
+        <button type="button" id="nav-team" class="nav-btn" data-view="team">
+          <span class="nav-btn-left">
+            <span class="nav-icon" aria-hidden="true">👥</span>
+            <span>Team Tasks</span>
+          </span>
+          <span class="nav-badge" id="badge-team-pending">0</span>
+        </button>
+
+        <button type="button" id="btn-create-team" class="nav-btn nav-btn-accent">
+          <span class="nav-btn-left">
+            <span class="nav-icon" aria-hidden="true">＋</span>
+            <span>Create Team</span>
+          </span>
+        </button>
+      </nav>
+
+      <!-- Teams List -->
+      <div class="sidebar-teams">
+        <div class="nav-section-label">My Teams</div>
+        <div id="sidebar-team-list" class="sidebar-team-list"></div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <section class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="view-title">Personal Tasks</h1>
+          <p id="view-subtitle" class="view-subtitle">
+            Manage your individual priorities, due dates, and completion progress.
+          </p>
+        </div>
+        <div class="topbar-controls">
+          <div class="search-box">
+            <input id="search-input" type="search" placeholder="Search tasks..." aria-label="Search tasks" />
+          </div>
+          <select id="sort-select" class="select-input" aria-label="Sort tasks">
+            <option value="due_date">Sort: Due Date</option>
+            <option value="completion_desc">Sort: Highest % Complete</option>
+            <option value="completion_asc">Sort: Lowest % Complete</option>
+            <option value="priority">Sort: Priority</option>
+          </select>
+        </div>
+      </header>
+
+      <!-- Summary Metrics -->
+      <section class="stats-grid" aria-label="Task statistics">
+        <div class="stat-card">
+          <span class="stat-label">Total Tasks</span>
+          <strong class="stat-value" id="stat-total">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Pending</span>
+          <strong class="stat-value stat-pending" id="stat-pending">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Completed</span>
+          <strong class="stat-value stat-completed" id="stat-completed">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Avg. Completion</span>
+          <strong class="stat-value" id="stat-avg">0%</strong>
+        </div>
+      </section>
+
+      <!-- Action & Filter Toolbar -->
+      <section class="toolbar">
+        <div class="toolbar-primary">
+          <button type="button" id="btn-add-task" class="btn btn-primary">
+            ＋ Add Task
+          </button>
+
+          <div id="team-toolbar-controls" class="team-toolbar-controls hidden">
+            <select id="team-filter-select" class="select-input" aria-label="Filter by team">
+              <option value="all">All My Teams</option>
+            </select>
+            <button type="button" id="btn-invite-member" class="btn btn-secondary">
+              + Invite Member
+            </button>
+            <button type="button" id="btn-manage-team" class="btn btn-ghost">
+              Team Details
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group" role="group" aria-label="Task status filters">
+          <button type="button" class="filter-btn active" data-status="all" id="filter-all">
+            All (<span id="count-all">0</span>)
+          </button>
+          <button type="button" class="filter-btn" data-status="pending" id="filter-pending">
+            Pending (<span id="count-pending">0</span>)
+          </button>
+          <button type="button" class="filter-btn" data-status="completed" id="filter-completed">
+            Complete Tasks (<span id="count-completed">0</span>)
+          </button>
+          <button type="button" class="filter-btn hidden" id="filter-assigned-me">
+            Assigned to Me
+          </button>
+        </div>
+      </section>
+
+      <!-- Task List -->
+      <section id="task-list" class="task-list" aria-live="polite"></section>
+    </section>
+  </div>
+
+  <!-- MODAL: ADD / EDIT TASK -->
+  <div id="modal-task" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-task-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-task-title">Add Personal Task</h2>
+        <button type="button" class="modal-close" data-close="modal-task" aria-label="Close">×</button>
+      </div>
+      <form id="task-form" class="modal-body">
+        <input type="hidden" id="task-id" />
+        <input type="hidden" id="task-scope" value="personal" />
+
+        <div class="form-group">
+          <label for="task-title">Task Title *</label>
+          <input id="task-title" type="text" placeholder="What needs to be done?" required />
+        </div>
+
+        <div class="form-group">
+          <label for="task-description">Description</label>
+          <textarea id="task-description" rows="3" placeholder="Add context, acceptance criteria, or notes..."></textarea>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="task-due-date">Due Date</label>
+            <input id="task-due-date" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="task-priority">Priority</label>
+            <select id="task-priority">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="task-team-fields" class="form-row hidden">
+          <div class="form-group">
+            <label for="task-team-select">Team *</label>
+            <select id="task-team-select"></select>
+          </div>
+          <div class="form-group">
+            <label for="task-assignee-select">Assign To</label>
+            <select id="task-assignee-select"></select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="range-label-row">
+            <label for="task-completion">Percentage of Completion</label>
+            <span id="task-completion-value" class="completion-pill">0%</span>
+          </div>
+          <input id="task-completion" type="range" min="0" max="100" step="5" value="0" />
+          <div class="quick-percent-row">
+            <button type="button" class="btn btn-ghost btn-xs quick-pct" data-pct="0">0%</button>
+            <button type="button" class="btn btn-ghost btn-xs quick-pct" data-pct="25">25%</button>
+            <button type="button" class="btn btn-ghost btn-xs quick-pct" data-pct="50">50%</button>
+            <button type="button" class="btn btn-ghost btn-xs quick-pct" data-pct="75">75%</button>
+            <button type="button" class="btn btn-ghost btn-xs quick-pct" data-pct="100">100% (Complete)</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-task">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="task-save-btn">Save Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE TEAM -->
+  <div id="modal-create-team" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-create-team-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-create-team-title">Create New Team</h2>
+        <button type="button" class="modal-close" data-close="modal-create-team" aria-label="Close">×</button>
+      </div>
+      <form id="create-team-form" class="modal-body">
+        <div class="form-group">
+          <label for="team-name">Team Name *</label>
+          <input id="team-name" type="text" placeholder="e.g. Design Systems" required />
+        </div>
+        <div class="form-group">
+          <label for="team-description">Description</label>
+          <textarea id="team-description" rows="2" placeholder="What does this team collaborate on?"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="team-member-emails">Invite Members by Email (comma-separated, optional)</label>
+          <input id="team-member-emails" type="text" placeholder="maya@example.com, sam@example.com" />
+          <div class="helper-chips" id="suggested-users-create"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-create-team">Cancel</button>
+          <button type="submit" class="btn btn-primary">Create Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SHIFT PERSONAL TASK TO TEAM -->
+  <div id="modal-shift" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-shift-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-shift-title">Shift Personal Task to Team</h2>
+        <button type="button" class="modal-close" data-close="modal-shift" aria-label="Close">×</button>
+      </div>
+      <form id="shift-form" class="modal-body">
+        <input type="hidden" id="shift-task-id" />
+        <p class="shift-preview">
+          Task: <strong id="shift-task-name"></strong>
+        </p>
+
+        <div id="shift-no-teams" class="alert alert-info hidden">
+          You don't belong to any teams yet. Create a team first so you can shift tasks to it.
+        </div>
+
+        <div id="shift-fields">
+          <div class="form-group">
+            <label for="shift-team-select">Select Target Team *</label>
+            <select id="shift-team-select" required></select>
+          </div>
+          <div class="form-group">
+            <label for="shift-assignee-select">Assign To</label>
+            <select id="shift-assignee-select"></select>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-shift">Cancel</button>
+          <button type="button" id="btn-shift-create-team" class="btn btn-secondary hidden">Create Team First</button>
+          <button type="submit" id="btn-confirm-shift" class="btn btn-primary">Shift to Team</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: INVITE MEMBER / TEAM DETAILS -->
+  <div id="modal-team-details" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-team-details-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-team-details-title">Team Members &amp; Settings</h2>
+        <button type="button" class="modal-close" data-close="modal-team-details" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="manage-team-select">Select Team</label>
+          <select id="manage-team-select"></select>
+        </div>
+        <p id="manage-team-desc" class="muted-text"></p>
+
+        <form id="invite-member-form" class="inline-form">
+          <input id="invite-email-input" type="email" placeholder="Invite registered user by email..." required />
+          <button type="submit" class="btn btn-primary btn-sm">Add Member</button>
+        </form>
+        <div class="helper-chips" id="suggested-users-invite"></div>
+
+        <div class="member-list-header">Current Members</div>
+        <ul id="team-member-list" class="member-list"></ul>
+
+        <div class="modal-footer modal-footer-between">
+          <button type="button" id="btn-delete-team" class="btn btn-danger btn-sm hidden">Delete Team</button>
+          <button type="button" class="btn btn-ghost" data-close="modal-team-details">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT PROFILE -->
+  <div id="modal-profile" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-profile-title">Edit Your Profile</h2>
+        <button type="button" class="modal-close" data-close="modal-profile" aria-label="Close">×</button>
+      </div>
+      <form id="profile-form" class="modal-body">
+        <div class="form-group">
+          <label for="profile-name-input">Full Name *</label>
+          <input id="profile-name-input" type="text" required />
+        </div>
+        <div class="form-group">
+          <label for="profile-role-input">Role / Title</label>
+          <input id="profile-role-input" type="text" />
+        </div>
+        <div class="form-group">
+          <label>Avatar Color</label>
+          <div class="color-swatches" id="profile-color-swatches">
+            <button type="button" class="swatch" data-color="#4f46e5" style="background:#4f46e5" aria-label="Indigo"></button>
+            <button type="button" class="swatch" data-color="#0d9488" style="background:#0d9488" aria-label="Teal"></button>
+            <button type="button" class="swatch" data-color="#d97706" style="background:#d97706" aria-label="Amber"></button>
+            <button type="button" class="swatch" data-color="#dc2626" style="background:#dc2626" aria-label="Crimson"></button>
+            <button type="button" class="swatch" data-color="#7c3aed" style="background:#7c3aed" aria-label="Violet"></button>
+            <button type="button" class="swatch" data-color="#2563eb" style="background:#2563eb" aria-label="Blue"></button>
+          </div>
+          <input type="hidden" id="profile-color-input" value="#4f46e5" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" data-close="modal-profile">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Profile</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

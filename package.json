@@ -1,0 +1,13 @@
+{
+  "name": "todo-team-app",
+  "version": "1.0.0",
+  "description": "Personal and Team Todo application with authentication, completion tracking, and personal-to-team task shifting.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
